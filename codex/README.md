@@ -1,6 +1,6 @@
 # Codex 接入 MiniMax 教程
 
-> 本文件是 minimax-cn-guide 项目的 Codex 分册，总览见 [../README.md](../README.md)。
+> 本文件是 cn-ai-coding-guide 项目的 Codex 分册，总览见 [../README.md](../README.md)。
 
 这份教程记录的是 **2026-12-27 在这台 Android 的 AntiGem 环境里实测通过的做法**（Codex CLI 0.180.0）。
 换新手机可以照着重做，电脑上的配置基本一样。
