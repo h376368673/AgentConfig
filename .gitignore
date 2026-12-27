@@ -1,0 +1,12 @@
+# 真实密钥和本地状态，绝不入库
+*.key
+*.token
+.env
+*.log
+*.bak
+*.bak.*
+*.pid
+__pycache__/
+*.pyc
+.venv/
+

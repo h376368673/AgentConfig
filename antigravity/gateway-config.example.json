@@ -1,0 +1,34 @@
+{
+  "gateway": {
+    "enabled": true,
+    "url": "http://127.0.0.1:8788",
+    "wireProtocol": "genai",
+    "apiKey": "把 ~/.config/agy-minimax/local.token 的内容填在这里"
+  },
+  "models": {
+    "defaultModelId": "minimax-m4",
+    "list": [
+      {
+        "modelId": "minimax-m4",
+        "displayName": "MiniMax M4",
+        "maxTokens": 1000000,
+        "maxOutputTokens": 65535,
+        "supportsImages": false
+      },
+      {
+        "modelId": "minimax-m3.1-flash",
+        "displayName": "MiniMax M3.1 Flash",
+        "maxTokens": 1000000,
+        "maxOutputTokens": 65535,
+        "supportsImages": false
+      },
+      {
+        "modelId": "deepseek-flash",
+        "displayName": "DeepSeek Flash",
+        "maxTokens": 1000000,
+        "maxOutputTokens": 65535,
+        "supportsImages": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,139 @@
+#!/bin/sh
+# 管理本地 agy-minimax 转换代理。
+# 用法: agy-minimax start|stop|restart|status|logs|run [agy 参数...]
+set -u
+
+CONFIG_DIR="$HOME/.config/agy-minimax"
+CONFIG_FILE="$CONFIG_DIR/config.json"
+TOKEN_FILE="$CONFIG_DIR/local.token"
+PROXY="$HOME/.local/share/agy-minimax-proxy/proxy.py"
+STATE_DIR="$HOME/.local/state/agy-minimax"
+PID_FILE="$STATE_DIR/proxy.pid"
+LOG_FILE="$STATE_DIR/proxy.log"
+PORT="$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~/.config/agy-minimax/config.json")))["listen_port"])' 2>/dev/null || echo 8788)"
+BASE_URL="http://127.0.0.1:$PORT"
+
+health_ok() {
+    curl -fsS --max-time 1 "$BASE_URL/health" >/dev/null 2>&1
+}
+
+pid_alive() {
+    [ -f "$PID_FILE" ] || return 1
+    pid="$(cat "$PID_FILE" 2>/dev/null)"
+    [ -n "$pid" ] || return 1
+    kill -0 "$pid" 2>/dev/null
+}
+
+cmd_start() {
+    mkdir -p "$STATE_DIR" || exit 1
+    chmod 700 "$STATE_DIR" 2>/dev/null || true
+    if health_ok; then
+        echo "代理已在运行：$BASE_URL"
+        return 0
+    fi
+    if pid_alive; then
+        echo "代理进程存在（PID $(cat "$PID_FILE")）但健康检查失败；请先运行 agy-minimax restart 或查看日志。"
+        return 1
+    fi
+    rm -f "$PID_FILE"
+    if [ ! -f "$PROXY" ]; then
+        echo "找不到代理程序：$PROXY"
+        return 1
+    fi
+    if [ ! -s "$TOKEN_FILE" ]; then
+        echo "找不到本地口令文件：$TOKEN_FILE"
+        return 1
+    fi
+    # 日志超过 5MB 时轮转一次
+    if [ -f "$LOG_FILE" ] && [ "$(wc -c < "$LOG_FILE" 2>/dev/null || echo 0)" -gt 5242880 ]; then
+        mv -f "$LOG_FILE" "$LOG_FILE.1" 2>/dev/null || true
+    fi
+    nohup python3 "$PROXY" >>"$LOG_FILE" 2>&1 </dev/null &
+    pid=$!
+    echo "$pid" > "$PID_FILE"
+    i=0
+    while [ "$i" -lt 30 ]; do
+        if health_ok; then
+            echo "代理已启动：$BASE_URL（PID $pid）"
+            return 0
+        fi
+        if ! kill -0 "$pid" 2>/dev/null; then
+            break
+        fi
+        sleep 0.2
+        i=$((i + 1))
+    done
+    echo "代理启动失败，最近的日志："
+    tail -n 20 "$LOG_FILE" 2>/dev/null || true
+    rm -f "$PID_FILE"
+    return 1
+}
+
+cmd_stop() {
+    if [ -f "$PID_FILE" ]; then
+        pid="$(cat "$PID_FILE" 2>/dev/null)"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            kill "$pid" 2>/dev/null || true
+            i=0
+            while [ "$i" -lt 25 ] && kill -0 "$pid" 2>/dev/null; do
+                sleep 0.2
+                i=$((i + 1))
+            done
+            if kill -0 "$pid" 2>/dev/null; then
+                kill -9 "$pid" 2>/dev/null || true
+            fi
+            echo "代理已停止（PID $pid）"
+        else
+            echo "代理未在运行"
+        fi
+    else
+        echo "代理未在运行"
+    fi
+    rm -f "$PID_FILE"
+    return 0
+}
+
+cmd_status() {
+    if health_ok; then
+        echo "运行中：$BASE_URL"
+        if [ -f "$PID_FILE" ]; then
+            echo "PID: $(cat "$PID_FILE" 2>/dev/null)"
+        fi
+    else
+        echo "未运行"
+        return 1
+    fi
+}
+
+cmd_logs() {
+    if [ -f "$LOG_FILE" ]; then
+        tail -n 100 "$LOG_FILE"
+    else
+        echo "还没有日志文件：$LOG_FILE"
+    fi
+}
+
+cmd_run() {
+    cmd_start || return 1
+    if [ ! -s "$TOKEN_FILE" ]; then
+        echo "找不到本地口令文件：$TOKEN_FILE"
+        return 1
+    fi
+    GEMINI_API_KEY="$(cat "$TOKEN_FILE")"
+    GOOGLE_GEMINI_BASE_URL="$BASE_URL"
+    export GEMINI_API_KEY GOOGLE_GEMINI_BASE_URL
+    exec "$HOME/.local/bin/agy" "$@"
+}
+
+case "${1:-}" in
+    start) shift; cmd_start "$@" ;;
+    stop) shift; cmd_stop "$@" ;;
+    restart) shift; cmd_stop; cmd_start ;;
+    status) shift; cmd_status "$@" ;;
+    logs) shift; cmd_logs "$@" ;;
+    run) shift; cmd_run "$@" ;;
+    *)
+        echo "用法: agy-minimax {start|stop|restart|status|logs|run [agy 参数...]}"
+        exit 2
+        ;;
+esac
