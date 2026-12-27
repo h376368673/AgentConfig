@@ -60,7 +60,7 @@ gateway.url 仍是本机 http://127.0.0.1:8788，gateway.apiKey 仍是本地代�
 ## 4. 目录结构
 
 ~~~text
-cn-ai-coding-guide/
+AgentConfig/
 ├── README.md                         # 本文件（总览）
 ├── .gitignore
 ├── antigravity/

@@ -1,6 +1,6 @@
 # 反重力（Antigravity / agy）接入 MiniMax 教程
 
-> 本文件是 cn-ai-coding-guide 项目的 Antigravity 分册，总览见 [../README.md](../README.md)。
+> 本文件是 AgentConfig 项目的 Antigravity 分册，总览见 [../README.md](../README.md)。
 
 这份教程记录的是 **2026-12-27 在这台 Android 的 AntiGem 环境里实测通过的做法**（agy 1.6.4）。
 换新手机可以照着重做；在电脑上也是同一个思路，只是“怎么让代理跟着开机”按电脑的方式设置。
@@ -85,7 +85,7 @@ curl -s https://api.minimax.cn/anthropic/v1/models \
 ### 第 1 步：创建目录、放文件
 
 ~~~sh
-GUIDE=/path/to/cn-ai-coding-guide/antigravity   # 改成这个 antigravity 文件夹的路径
+GUIDE=/path/to/AgentConfig/antigravity   # 改成这个 antigravity 文件夹的路径
 
 mkdir -p ~/.config/agy-minimax ~/.local/share/agy-minimax-proxy ~/.local/bin ~/.local/state/agy-minimax
 chmod 700 ~/.config/agy-minimax ~/.local/state/agy-minimax ~/.local/share/agy-minimax-proxy
